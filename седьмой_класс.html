@@ -25,13 +25,14 @@
     </header>
 
     <nav>
-        <a href="index.html">🏠 На главную</a>
+        <a href="главная_страница.html">🏠 На главную</a>
         <a href="восьмой_класс.html">8 класс →</a>
     </nav>
 
     <div class="container">
         <div class="search-container">
             <input type="text" id="formulaSearch" placeholder="Поиск по 7 классу..." autocomplete="off">
+            <ul id="searchSuggestions" class="suggestions-list"></ul>
         </div>
 
         <div class="grid" id="cardsContainer">
@@ -58,6 +59,14 @@
                     <p><b>F</b> — сила давления, <b>S</b> — площадь опоры.</p>
                 </div>
             </details>
+
+            <details data-name="сила тяжести">
+                <summary>Сила тяжести</summary>
+                <div class="content">
+                    <div class="math">$$F_{тяж} = mg$$</div>
+                    <p><b>m</b> — масса, <b>g</b> ≈ 9.8 м/с².</p>
+                </div>
+            </details>
         </div>
     </div>
 
@@ -66,7 +75,7 @@
     </footer>
 
     <script>
-        // Тема
+        // --- ЛОГИКА ТЕМЫ ---
         const themeBtn = document.getElementById('themeBtn');
         function updateBtnIcon() {
             themeBtn.innerText = document.documentElement.hasAttribute('data-theme') ? '☀️' : '🌙';
@@ -84,33 +93,67 @@
             updateBtnIcon();
         }
 
-        // Локальный поиск (теперь привязан к formulaSearch)
-        const localSearch = document.getElementById('formulaSearch');
+        // --- ПОИСК КАК НА ГЛАВНОЙ ---
+        const searchInput = document.getElementById('formulaSearch');
+        const suggList = document.getElementById('searchSuggestions');
         const cards = document.querySelectorAll('details');
 
-        localSearch.addEventListener('input', function() {
+        searchInput.addEventListener('input', function() {
             const val = this.value.toLowerCase();
+            suggList.innerHTML = '';
+            
+            if (val.length < 1) {
+                suggList.style.display = 'none';
+                // Если поиск пустой, показываем все карточки обратно
+                cards.forEach(c => c.style.display = 'block');
+                return;
+            }
+
+            let matchesCount = 0;
             cards.forEach(card => {
                 const name = card.getAttribute('data-name');
                 if (name.includes(val)) {
-                    card.style.display = 'block';
-                } else {
-                    card.style.display = 'none';
+                    const li = document.createElement('li');
+                    li.innerText = card.querySelector('summary').innerText;
+                    li.onclick = () => {
+                        // При клике на подсказку:
+                        searchInput.value = li.innerText;
+                        suggList.style.display = 'none';
+                        
+                        // Прячем всё, кроме выбранной
+                        cards.forEach(c => c.style.display = 'none');
+                        card.style.display = 'block';
+                        card.setAttribute('open', 'true');
+                        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    };
+                    suggList.appendChild(li);
+                    matchesCount++;
                 }
             });
+
+            suggList.style.display = matchesCount > 0 ? 'block' : 'none';
         });
 
-        // Если перешли с главной страницы через поиск
+        // Закрываем список при клике вне его
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.search-container')) {
+                suggList.style.display = 'none';
+            }
+        });
+
+        // --- ОБРАБОТКА ПЕРЕХОДА С ГЛАВНОЙ ---
         const urlParams = new URLSearchParams(window.location.search);
         const findParam = urlParams.get('find');
         
         if (findParam) {
-            localSearch.value = findParam;
-            localSearch.dispatchEvent(new Event('input')); 
-            
+            const targetName = findParam.toLowerCase();
             cards.forEach(card => {
-                if (card.getAttribute('data-name') === findParam.toLowerCase()) {
+                if (card.getAttribute('data-name') === targetName) {
+                    // Прячем остальные
+                    cards.forEach(c => c.style.display = 'none');
+                    card.style.display = 'block';
                     card.setAttribute('open', 'true');
+                    searchInput.value = findParam;
                     card.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 }
             });
